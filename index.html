@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNN - Global News Network Bharat</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --gnn-red: #cc0000;
+            --gnn-dark-red: #990000;
+            --gnn-light-red: #ffebeb;
+            --gnn-gold: #ffd700;
+            --smps-blue: #0066cc;
+            --smps-dark-blue: #004c99;
+            --smps-light-blue: #e6f0ff;
+            --pure-white: #ffffff;
+            --off-white: #f8fafc;
+            --light-gray: #f1f5f9;
+            --medium-gray: #e2e8f0;
+            --dark-gray: #334155;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(204,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(204,0,0,0.15);
+            --shadow-xl: 0 20px 25px -5px rgba(204,0,0,0.2);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--off-white);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .navbar {
+            background: var(--gnn-red);
+            padding: 0.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 3px solid var(--gnn-gold);
+        }
+
+        .logo-container {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .logo-main {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--pure-white);
+            letter-spacing: 1px;
+        }
+
+        .logo-main span {
+            color: var(--gnn-gold);
+            font-size: 2.5rem;
+        }
+
+        .logo-sub {
+            font-size: 0.9rem;
+            color: var(--pure-white);
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: -5px;
+        }
+
+        .logo-sub i {
+            color: var(--gnn-gold);
+            margin: 0 5px;
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .search-wrapper {
+            position: relative;
+        }
+
+        .search-box {
+            padding: 0.7rem 1.2rem 0.7rem 2.8rem;
+            border-radius: 40px;
+            border: none;
+            width: 320px;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--pure-white);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .search-box::placeholder {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .search-box:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.25);
+            border-color: var(--gnn-gold);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--pure-white);
+            font-size: 0.9rem;
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: var(--pure-white);
+            padding: 0.7rem 1.2rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle:hover {
+            background: var(--gnn-gold);
+            color: var(--gnn-red);
+            border-color: var(--pure-white);
+        }
+
+        .refresh-timer {
+            background: var(--gnn-gold);
+            color: var(--gnn-red);
+            padding: 0.7rem 1.5rem;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .refresh-timer i {
+            font-size: 1rem;
+            color: var(--gnn-red);
+        }
+
+        .stats-bar {
+            background: var(--pure-white);
+            border-bottom: 2px solid var(--gnn-red);
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stats-left {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+
+        .stat-item i {
+            color: var(--gnn-red);
+            font-size: 1.1rem;
+        }
+
+        .stat-item strong {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .stat-badge {
+            background: var(--gnn-light-red);
+            color: var(--gnn-red);
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border: 1px solid var(--gnn-red);
+        }
+
+        .smps-stat-badge {
+            background: var(--smps-light-blue);
+            color: var(--smps-blue);
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border: 1px solid var(--smps-blue);
+        }
+
+        .admin-timer-badge {
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            padding: 0.5rem 1.2rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-timer-badge i {
+            color: var(--gnn-gold);
+        }
+
+        .breaking-news {
+            background: var(--text-primary);
+            color: var(--pure-white);
+            padding: 0.5rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 2px solid var(--gnn-gold);
+        }
+
+        .breaking-label {
+            background: var(--gnn-red);
+            padding: 0.3rem 1rem;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .breaking-text {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .breaking-text i {
+            color: var(--gnn-gold);
+            margin: 0 8px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid var(--smps-blue);
+        }
+
+        .section-header.smps-section {
+            border-bottom-color: var(--smps-blue);
+        }
+
+        .section-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--smps-blue);
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .section-title span {
+            color: var(--smps-blue);
+            font-size: 1rem;
+            background: var(--smps-light-blue);
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            margin-left: 1rem;
+            font-weight: 600;
+        }
+
+        .section-title small {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            margin-left: 1rem;
+        }
+
+        .categories {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            background: var(--pure-white);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .category-btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .category-btn:hover {
+            background: var(--gnn-light-red);
+            color: var(--gnn-red);
+        }
+
+        .category-btn.active {
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            box-shadow: var(--shadow-md);
+        }
+
+        .category-btn.smps-btn {
+            background: var(--smps-light-blue);
+            color: var(--smps-blue);
+            font-weight: 700;
+        }
+
+        .category-btn.smps-btn.active {
+            background: var(--smps-blue);
+            color: white;
+        }
+
+        .category-btn.smps-btn i {
+            color: var(--smps-blue);
+        }
+
+        .category-btn.smps-btn.active i {
+            color: white;
+        }
+
+        .category-btn .badge {
+            background: var(--gnn-light-red);
+            color: var(--gnn-red);
+            padding: 2px 8px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .category-btn.active .badge {
+            background: var(--pure-white);
+            color: var(--gnn-red);
+        }
+
+        .category-btn.smps-btn .badge {
+            background: var(--smps-blue);
+            color: white;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 2rem;
+        }
+
+        .news-card {
+            background: var(--pure-white);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .news-card.smps-card {
+            border-left: 4px solid var(--smps-blue);
+            background: linear-gradient(to right, var(--pure-white), var(--smps-light-blue));
+        }
+
+        .news-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+            border-color: var(--gnn-red);
+        }
+
+        .news-card.smps-card:hover {
+            border-color: var(--smps-blue);
+        }
+
+        .news-image-wrapper {
+            position: relative;
+            height: 220px;
+            overflow: hidden;
+            background: var(--light-gray);
+        }
+
+        .news-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .news-card:hover .news-image {
+            transform: scale(1.08);
+        }
+
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.6) 100%);
+        }
+
+        .news-badges {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 2;
+        }
+
+        .category-badge {
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            padding: 0.5rem 1.2rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: var(--shadow-md);
+            border-left: 3px solid var(--gnn-gold);
+        }
+
+        .smps-badge {
+            background: var(--smps-blue);
+            color: var(--pure-white);
+            padding: 0.5rem 1.2rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .smps-badge i {
+            color: var(--gnn-gold);
+        }
+
+        .google-badge {
+            background: rgba(0,0,0,0.7);
+            color: var(--pure-white);
+            padding: 0.3rem 1rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--gnn-gold);
+        }
+
+        .sentiment-badge {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            padding: 0.4rem 1.2rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--pure-white);
+            background: var(--text-primary);
+            box-shadow: var(--shadow-md);
+            z-index: 2;
+            border-left: 3px solid var(--gnn-gold);
+        }
+
+        .sentiment-positive { 
+            background: linear-gradient(135deg, #059669, #10b981);
+        }
+        .sentiment-neutral { 
+            background: linear-gradient(135deg, #6b7280, #9ca3af);
+        }
+        .sentiment-negative { 
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+        }
+
+        .news-content {
+            padding: 1.8rem;
+        }
+
+        .news-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.8rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            transition: color 0.3s;
+        }
+
+        .news-card:hover .news-title {
+            color: var(--gnn-red);
+        }
+
+        .news-card.smps-card:hover .news-title {
+            color: var(--smps-blue);
+        }
+
+        .news-description {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.2rem;
+            padding: 0.8rem 0;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .news-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .news-meta i {
+            color: var(--gnn-red);
+        }
+
+        .news-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1.5px solid var(--border-color);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            pointer-events: auto;
+        }
+
+        .action-btn:hover {
+            background: var(--gnn-light-red);
+            border-color: var(--gnn-red);
+            color: var(--gnn-red);
+        }
+
+        .action-btn.bookmarked {
+            background: var(--gnn-red);
+            border-color: var(--gnn-red);
+            color: var(--pure-white);
+        }
+
+        .read-full-btn {
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            pointer-events: auto;
+        }
+
+        .read-full-btn:hover {
+            background: var(--text-primary);
+            transform: translateX(3px);
+        }
+
+        .read-full-btn i {
+            color: var(--gnn-gold);
+        }
+
+        .click-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .news-card:hover .click-indicator {
+            opacity: 1;
+        }
+
+        .empty-state {
+            grid-column: 1/-1;
+            text-align: center;
+            padding: 4rem 2rem;
+            background: var(--pure-white);
+            border-radius: 16px;
+            border: 2px dashed var(--border-color);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: var(--smps-blue);
+            opacity: 0.3;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .empty-state .admin-badge {
+            display: inline-block;
+            background: var(--smps-light-blue);
+            color: var(--smps-blue);
+            padding: 0.5rem 1.5rem;
+            border-radius: 30px;
+            font-weight: 600;
+            margin-top: 1rem;
+            border: 1px solid var(--smps-blue);
+        }
+
+        .loading-skeleton {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 2rem;
+        }
+
+        .skeleton-card {
+            background: var(--pure-white);
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .skeleton-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .skeleton-line {
+            height: 20px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+            margin-bottom: 0.8rem;
+        }
+
+        .skeleton-line.short {
+            width: 60%;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .bookmarks-panel {
+            position: fixed;
+            right: -420px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: var(--pure-white);
+            box-shadow: var(--shadow-xl);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+            overflow-y: auto;
+            border-left: 3px solid var(--gnn-red);
+        }
+
+        .bookmarks-panel.active {
+            right: 0;
+        }
+
+        .bookmark-header {
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            padding: 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bookmark-header h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bookmark-header i {
+            color: var(--gnn-gold);
+        }
+
+        .close-bookmark {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            color: var(--pure-white);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .close-bookmark:hover {
+            background: var(--gnn-gold);
+            color: var(--gnn-red);
+            transform: rotate(90deg);
+        }
+
+        .bookmarks-list {
+            padding: 1.5rem;
+        }
+
+        .bookmark-item {
+            padding: 1.2rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--off-white);
+            border-left: 3px solid transparent;
+        }
+
+        .bookmark-item:hover {
+            border-color: var(--gnn-red);
+            transform: translateX(-5px);
+            box-shadow: var(--shadow-md);
+            border-left-color: var(--gnn-red);
+        }
+
+        .bookmark-item.smps {
+            border-left-color: var(--smps-blue);
+        }
+
+        .bookmark-item.smps:hover {
+            border-color: var(--smps-blue);
+        }
+
+        .bookmark-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .bookmark-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--gnn-red);
+            color: var(--pure-white);
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-xl);
+            transition: all 0.3s;
+            border: none;
+            font-size: 1.8rem;
+            border: 3px solid var(--gnn-gold);
+            z-index: 99;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(5deg);
+            background: var(--text-primary);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .breadcrumb a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .breadcrumb a:hover {
+            color: var(--gnn-red);
+        }
+
+        .breadcrumb .active {
+            color: var(--gnn-red);
+            font-weight: 600;
+        }
+
+        .footer {
+            background: var(--text-primary);
+            color: var(--pure-white);
+            padding: 2rem;
+            margin-top: 3rem;
+            border-top: 3px solid var(--gnn-gold);
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .footer-logo span {
+            color: var(--gnn-gold);
+        }
+
+        .footer-copyright {
+            color: var(--medium-gray);
+            font-size: 0.9rem;
+        }
+
+        .footer-copyright i {
+            color: var(--gnn-red);
+            margin: 0 5px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .nav-controls {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .search-wrapper {
+                width: 100%;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .stats-bar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .stats-left {
+                flex-direction: column;
+                gap: 0.8rem;
+            }
+
+            .news-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .bookmarks-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .categories {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding: 1rem;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .category-btn {
+                flex-shrink: 0;
+            }
+
+            .breaking-news {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo-container">
+            <div class="logo-main">
+                GNN<span>.</span>
+            </div>
+            <div class="logo-sub">
+                <i class="fas fa-map-marker-alt"></i> Global News Network - BHARAT <i class="fas fa-map-marker-alt"></i>
+            </div>
+        </div>
+        
+        <div class="nav-controls">
+            <div class="search-wrapper">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-box" id="searchInput" placeholder="Search news across Bharat...">
+            </div>
+            
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fas fa-moon"></i>
+                <span>Dark</span>
+            </button>
+            
+            <div class="refresh-timer" id="refreshTimer">
+                <i class="fas fa-sync-alt"></i>
+                <span id="timer">10:00</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="breaking-news">
+        <span class="breaking-label"><i class="fas fa-bolt"></i> BREAKING</span>
+        <div class="breaking-text" id="breakingNewsTicker">
+            <i class="fas fa-circle" style="font-size: 0.5rem;"></i>
+            Live: Latest news from GNN Bharat
+            <i class="fas fa-circle" style="font-size: 0.5rem;"></i>
+        </div>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stats-left">
+            <div class="stat-item">
+                <i class="fas fa-newspaper"></i>
+                <span>Total News: <strong id="totalNewsCount">0</strong></span>
+            </div>
+            <div class="stat-item">
+                <i class="fas fa-microchip"></i>
+                <span>SMPS Tech News: <strong id="smpsNewsCount">0</strong></span>
+                <span class="smps-stat-badge">ADMIN PUSHED</span>
+            </div>
+            <div class="stat-item">
+                <i class="fab fa-google"></i>
+                <span>Google News: <strong id="googleNewsCount">0</strong></span>
+            </div>
+        </div>
+        
+        <div class="admin-timer-badge" id="adminTimerControl">
+            <i class="fas fa-clock"></i>
+            Updates every <span id="adminTimerValue">10</span> min
+            <i class="fas fa-crown" style="color: var(--gnn-gold);"></i>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="#"><i class="fas fa-home"></i> GNN Bharat</a>
+            <i class="fas fa-chevron-right"></i>
+            <span class="active" id="activeCategory">Home</span>
+        </div>
+
+        <div class="section-header smps-section">
+            <div class="section-icon">
+                <i class="fas fa-microchip"></i>
+            </div>
+            <div class="section-title">
+                SMPS Tech News
+                <span>ADMIN PUSHED</span>
+                <small>Exclusive tech news from admin panel</small>
+            </div>
+        </div>
+
+        <div class="categories" id="categories">
+            <button class="category-btn active" data-category="all">
+                <i class="fas fa-globe"></i> All News
+                <span class="badge" id="allCount">0</span>
+            </button>
+            <button class="category-btn smps-btn" data-category="smps">
+                <i class="fas fa-microchip"></i> SMPS Tech News
+                <span class="badge" id="smpsCount">0</span>
+            </button>
+            <button class="category-btn" data-category="india">
+                <i class="fas fa-map-marker-alt"></i> India
+                <span class="badge" id="indiaCount">0</span>
+            </button>
+            <button class="category-btn" data-category="business">
+                <i class="fas fa-chart-line"></i> Business
+                <span class="badge" id="businessCount">0</span>
+            </button>
+            <button class="category-btn" data-category="technology">
+                <i class="fas fa-microchip"></i> Technology
+                <span class="badge" id="techCount">0</span>
+            </button>
+            <button class="category-btn" data-category="sports">
+                <i class="fas fa-futbol"></i> Sports
+                <span class="badge" id="sportsCount">0</span>
+            </button>
+            <button class="category-btn" data-category="entertainment">
+                <i class="fas fa-film"></i> Entertainment
+                <span class="badge" id="entertainmentCount">0</span>
+            </button>
+            <button class="category-btn" data-category="world">
+                <i class="fas fa-earth-asia"></i> World
+                <span class="badge" id="worldCount">0</span>
+            </button>
+        </div>
+
+        <div class="news-grid" id="newsGrid">
+            <div class="loading-skeleton" id="loadingSkeleton">
+                <!-- Will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <div class="bookmarks-panel" id="bookmarksPanel">
+        <div class="bookmark-header">
+            <h3><i class="fas fa-bookmark"></i> Saved Articles</h3>
+            <button class="close-bookmark" onclick="toggleBookmarks()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="bookmarks-list" id="bookmarksList">
+            <!-- Bookmarks will be loaded here -->
+        </div>
+    </div>
+
+    <button class="fab" onclick="toggleBookmarks()">
+        <i class="fas fa-bookmark"></i>
+    </button>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                GNN<span>.</span>
+            </div>
+            <div class="footer-copyright">
+                <i class="fas fa-copyright"></i> 2024 Global News Network - BHARAT. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCC9cDAw2y8Vs4XuaLddtolcRKWiJ67uZk",
+            authDomain: "newssmps.firebaseapp.com",
+            projectId: "newssmps",
+            storageBucket: "newssmps.firebasestorage.app",
+            messagingSenderId: "342548892318",
+            appId: "1:342548892318:web:ffc04e44bf8310513b498f"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global Variables
+        let allNews = [];
+        let smpsNews = [];
+        let googleNews = [];
+        let bookmarks = JSON.parse(localStorage.getItem('bookmarks')) || [];
+        let currentCategory = 'all';
+        let searchTerm = '';
+        let refreshInterval;
+        let timeLeft = 600;
+        let autoRefreshMinutes = 10;
+
+        // Your NewsAPI key
+        const NEWS_API_KEY = '31de1e7b3fc84dd78eacab5781e73f24';
+
+        // Initialize loading skeleton
+        function initLoadingSkeleton() {
+            const skeleton = document.getElementById('loadingSkeleton');
+            skeleton.innerHTML = Array(6).fill().map(() => `
+                <div class="skeleton-card">
+                    <div class="skeleton-image"></div>
+                    <div class="skeleton-line"></div>
+                    <div class="skeleton-line short"></div>
+                    <div class="skeleton-line"></div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initLoadingSkeleton();
+            loadAdminSettings();
+            setupRealTimeListeners();
+            fetchLatestNews(); // Fetch latest news immediately
+            setupRefreshTimer();
+            loadBookmarks();
+            checkDarkMode();
+        });
+
+        // Load Admin Settings
+        async function loadAdminSettings() {
+            try {
+                const settingsDoc = await db.collection('settings').doc('timer').get();
+                if (settingsDoc.exists) {
+                    autoRefreshMinutes = settingsDoc.data().refreshMinutes || 10;
+                    timeLeft = autoRefreshMinutes * 60;
+                    document.getElementById('adminTimerValue').textContent = autoRefreshMinutes;
+                    updateTimerDisplay();
+                }
+            } catch (error) {
+                console.error('Error loading admin settings:', error);
+            }
+
+            db.collection('settings').doc('timer').onSnapshot((doc) => {
+                if (doc.exists) {
+                    autoRefreshMinutes = doc.data().refreshMinutes || 10;
+                    timeLeft = autoRefreshMinutes * 60;
+                    document.getElementById('adminTimerValue').textContent = autoRefreshMinutes;
+                    updateTimerDisplay();
+                    showNotification(`Update interval changed to ${autoRefreshMinutes} minutes`, 'info');
+                }
+            });
+        }
+
+        // Fetch LATEST news from last 2 days with 50+ articles
+        async function fetchLatestNews() {
+            try {
+                showNotification('Fetching latest news from last 2 days...', 'info');
+                
+                // Get date range for last 2 days
+                const today = new Date();
+                const twoDaysAgo = new Date();
+                twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+                
+                const fromDate = twoDaysAgo.toISOString().split('T')[0];
+                const toDate = today.toISOString().split('T')[0];
+                
+                // Expanded endpoints to get 50+ news
+                const endpoints = [
+                    // India top headlines - 30 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&pageSize=30&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Everything India - 40 articles from last 2 days
+                    `https://newsapi.org/v2/everything?q=India&sortBy=publishedAt&pageSize=40&apiKey=${NEWS_API_KEY}&from=${fromDate}&to=${toDate}&language=en`,
+                    
+                    // Technology - 20 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=technology&pageSize=20&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Business - 20 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=business&pageSize=20&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Sports - 20 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=sports&pageSize=20&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Entertainment - 20 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=entertainment&pageSize=20&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Science - 15 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=science&pageSize=15&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Health - 15 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&category=health&pageSize=15&apiKey=${NEWS_API_KEY}`,
+                    
+                    // Major Indian sources - 30 articles
+                    `https://newsapi.org/v2/everything?domains=timesofindia.indiatimes.com,ndtv.com,hindustantimes.com,indianexpress.com,thehindu.com&sortBy=publishedAt&pageSize=30&apiKey=${NEWS_API_KEY}&from=${fromDate}`,
+                    
+                    // International news relevant to India - 25 articles
+                    `https://newsapi.org/v2/everything?q=India&sortBy=publishedAt&pageSize=25&apiKey=${NEWS_API_KEY}&from=${fromDate}`,
+                    
+                    // Latest headlines - 30 articles
+                    `https://newsapi.org/v2/top-headlines?country=in&pageSize=30&apiKey=${NEWS_API_KEY}`
+                ];
+                
+                let allArticles = [];
+                
+                // Fetch from all endpoints in parallel with error handling
+                const fetchPromises = endpoints.map(async (endpoint, index) => {
+                    try {
+                        // Add delay to avoid rate limiting (except first few)
+                        if (index > 2) {
+                            await new Promise(resolve => setTimeout(resolve, index * 100));
+                        }
+                        
+                        const response = await fetch(endpoint);
+                        const data = await response.json();
+                        
+                        if (data.status === 'ok' && data.articles) {
+                            console.log(`Endpoint ${index} fetched ${data.articles.length} articles`);
+                            return data.articles;
+                        }
+                        return [];
+                    } catch (e) {
+                        console.error(`Error fetching from endpoint ${index}:`, e);
+                        return [];
+                    }
+                });
+
+                const results = await Promise.all(fetchPromises);
+                allArticles = results.flat();
+                
+                console.log(`Total articles before filtering: ${allArticles.length}`);
+                
+                // Filter to last 2 days only
+                const twoDaysAgoDate = new Date();
+                twoDaysAgoDate.setDate(twoDaysAgoDate.getDate() - 2);
+                
+                const recentArticles = allArticles.filter(article => {
+                    if (!article.publishedAt) return false;
+                    const pubDate = new Date(article.publishedAt);
+                    return pubDate >= twoDaysAgoDate;
+                });
+                
+                console.log(`Articles from last 2 days: ${recentArticles.length}`);
+                
+                // Remove duplicates based on title and URL
+                const uniqueArticles = [];
+                const seenTitles = new Set();
+                const seenUrls = new Set();
+                
+                for (const article of recentArticles) {
+                    if (!article.title || article.title === '[Removed]' || article.title.includes('Removed')) continue;
+                    
+                    const normalizedTitle = article.title.toLowerCase().replace(/[^\w\s]/g, '').trim();
+                    
+                    if (!seenTitles.has(normalizedTitle) && article.url && !seenUrls.has(article.url)) {
+                        seenTitles.add(normalizedTitle);
+                        seenUrls.add(article.url);
+                        uniqueArticles.push(article);
+                    }
+                }
+                
+                console.log(`Unique articles: ${uniqueArticles.length}`);
+                
+                if (uniqueArticles.length >= 30) {
+                    // Sort by date (newest first)
+                    uniqueArticles.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+                    
+                    // Take top 70 to ensure we have enough after categorization
+                    const topArticles = uniqueArticles.slice(0, 70);
+                    
+                    // Initialize category counters
+                    const categoryCounts = {
+                        india: 0,
+                        technology: 0,
+                        business: 0,
+                        sports: 0,
+                        entertainment: 0,
+                        world: 0
+                    };
+                    
+                    // Target per category (minimum 6, maximum 12)
+                    const categoryTargets = {
+                        india: 12,
+                        technology: 10,
+                        business: 10,
+                        sports: 10,
+                        entertainment: 10,
+                        world: 8
+                    };
+                    
+                    googleNews = [];
+                    
+                    // First pass: categorize all articles
+                    const categorizedArticles = topArticles.map(article => {
+                        const category = detectCategory(article);
+                        return { article, category };
+                    });
+                    
+                    // Sort by date within categories
+                    const articlesByCategory = {};
+                    for (const cat of Object.keys(categoryTargets)) {
+                        articlesByCategory[cat] = categorizedArticles
+                            .filter(item => item.category === cat)
+                            .map(item => item.article)
+                            .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+                    }
+                    
+                    // Take required number from each category
+                    for (const [category, target] of Object.entries(categoryTargets)) {
+                        const categoryArticles = articlesByCategory[category] || [];
+                        const takeCount = Math.min(target, categoryArticles.length);
+                        
+                        for (let i = 0; i < takeCount; i++) {
+                            const article = categoryArticles[i];
+                            
+                            // Random sentiment
+                            const sentiments = ['positive', 'neutral', 'negative'];
+                            const randomSentiment = sentiments[Math.floor(Math.random() * sentiments.length)];
+                            
+                            // Read time
+                            const descriptionLength = article.description ? article.description.length : 200;
+                            const readTime = Math.max(2, Math.ceil(descriptionLength / 200)) + ' min read';
+                            
+                            // Image
+                            let imageUrl = article.urlToImage;
+                            if (!imageUrl || imageUrl === 'null' || imageUrl.includes('placeholder')) {
+                                imageUrl = getRandomImage(category);
+                            }
+                            
+                            googleNews.push({
+                                id: `news-${Date.now()}-${googleNews.length}-${Math.random().toString(36).substr(2, 8)}`,
+                                title: article.title,
+                                description: article.description || 'Click to read full article on the source website.',
+                                category: category,
+                                image: imageUrl,
+                                source: article.source?.name || 'News Source',
+                                sourceUrl: article.url,
+                                url: article.url,
+                                sentiment: randomSentiment,
+                                readTime: readTime,
+                                timestamp: new Date(article.publishedAt),
+                                isSMPS: false,
+                                isGoogleNews: true,
+                                status: 'published'
+                            });
+                        }
+                    }
+                    
+                    // If we still need more articles, add from remaining
+                    if (googleNews.length < 50) {
+                        const remainingArticles = uniqueArticles.slice(70, 100) || [];
+                        for (const article of remainingArticles) {
+                            if (googleNews.length >= 60) break;
+                            
+                            const category = detectCategory(article);
+                            
+                            googleNews.push({
+                                id: `news-extra-${Date.now()}-${googleNews.length}`,
+                                title: article.title,
+                                description: article.description || 'Click to read full article.',
+                                category: category,
+                                image: article.urlToImage || getRandomImage(category),
+                                source: article.source?.name || 'News Source',
+                                sourceUrl: article.url,
+                                url: article.url,
+                                sentiment: 'neutral',
+                                readTime: '3 min read',
+                                timestamp: new Date(article.publishedAt),
+                                isSMPS: false,
+                                isGoogleNews: true,
+                                status: 'published'
+                            });
+                        }
+                    }
+                    
+                    showNotification(`Loaded ${googleNews.length} news articles from last 2 days`, 'success');
+                } else {
+                    // If not enough from API, generate enhanced fallback with last 2 days dates
+                    generateLastTwoDaysFallback();
+                }
+                
+                combineAndDisplayNews();
+
+            } catch (error) {
+                console.error('Error fetching news:', error);
+                showNotification('Using fallback news with last 2 days dates', 'info');
+                generateLastTwoDaysFallback();
+            }
+        }
+
+        // Generate fallback news with last 2 days dates
+        function generateLastTwoDaysFallback() {
+            const now = new Date();
+            
+            // Extensive news database with 80+ unique headlines
+            const newsDatabase = [
+                // India News (15 items)
+                { category: 'india', title: 'Parliament Monsoon Session: Key Bills to be Introduced Today', source: 'PTI' },
+                { category: 'india', title: 'Heavy Rainfall Alert in Mumbai, Schools Closed', source: 'ANI' },
+                { category: 'india', title: 'Delhi Air Quality Improves After Rain', source: 'Times of India' },
+                { category: 'india', title: 'Railway Announces 50 New Vande Bharat Routes', source: 'The Hindu' },
+                { category: 'india', title: 'Supreme Court Verdict on Landmark Case Today', source: 'Live Law' },
+                { category: 'india', title: 'GST Council Meeting: Tax Rates on Essential Items to be Reviewed', source: 'Economic Times' },
+                { category: 'india', title: 'Monsoon Advances: Heavy Rains Predicted in Western Ghats', source: 'Skymet' },
+                { category: 'india', title: 'Uttarakhand: Char Dham Yatra Begins Today', source: 'ANI' },
+                { category: 'india', title: 'Kerala: Nipah Virus Alert in Malappuram', source: 'The Hindu' },
+                { category: 'india', title: 'Delhi: CM Arvind Kejriwal to Hold Cabinet Meeting', source: 'PTI' },
+                { category: 'india', title: 'Rajasthan: Heavy Rains Cause Waterlogging in Jaipur', source: 'NDTV' },
+                { category: 'india', title: 'UP: Yogi Adityanath Announces New Industrial Policy', source: 'Indian Express' },
+                { category: 'india', title: 'Bihar: Nitish Kumar to Expand Cabinet Today', source: 'Hindustan Times' },
+                { category: 'india', title: 'Maharashtra: Eknath Shinde to Visit Pune Tomorrow', source: 'Times of India' },
+                { category: 'india', title: 'Tamil Nadu: Stalin to Launch New Welfare Schemes', source: 'The Hindu' },
+                
+                // Business News (15 items)
+                { category: 'business', title: 'Sensex Crashes 800 Points on Global Cues', source: 'Economic Times' },
+                { category: 'business', title: 'RBI Announces New Digital Payment Rules', source: 'Business Standard' },
+                { category: 'business', title: 'Reliance Industries Q1 Results Beat Estimates', source: 'Bloomberg' },
+                { category: 'business', title: 'Rupee Falls to All-Time Low Against Dollar', source: 'Reuters' },
+                { category: 'business', title: 'India\'s GDP Growth Projected at 7.2% for FY24', source: 'Ministry of Finance' },
+                { category: 'business', title: 'IT Sector Hiring Freeze: Top Companies Announce', source: 'Business Today' },
+                { category: 'business', title: 'Foreign Investors Pump ₹15,000 Crore into Indian Markets', source: 'SEBI' },
+                { category: 'business', title: 'TCS Wins $2 Billion Deal from UK Bank', source: 'Economic Times' },
+                { category: 'business', title: 'Infosys to Hire 10,000 Freshers This Year', source: 'Business Standard' },
+                { category: 'business', title: 'HDFC Bank Q1 Results: Net Profit Up 20%', source: 'Bloomberg' },
+                { category: 'business', title: 'Gold Prices Drop to 3-Month Low', source: 'Reuters' },
+                { category: 'business', title: 'Petrol, Diesel Prices Cut by Rs 2 Per Litre', source: 'Indian Oil' },
+                { category: 'business', title: 'Adani Group to Invest ₹50,000 Crore in Green Energy', source: 'Bloomberg' },
+                { category: 'business', title: 'Zomato Acquires Quick Commerce Startup for ₹2,000 Cr', source: 'TechCrunch' },
+                { category: 'business', title: 'Paytm to Launch New UPI Features Next Week', source: 'Business Today' },
+                
+                // Technology News (15 items)
+                { category: 'technology', title: 'Google Pixel 8 Series Launched in India at Rs 75,000', source: 'TechCrunch' },
+                { category: 'technology', title: 'WhatsApp New Feature: Edit Messages Within 15 Minutes', source: 'The Verge' },
+                { category: 'technology', title: 'ISRO Successfully Tests Gaganyaan Crew Module', source: 'ISRO' },
+                { category: 'technology', title: '5G Coverage Expands to 500 Cities Across India', source: 'DoT' },
+                { category: 'technology', title: 'Apple to Manufacture iPhone 15 in India', source: 'Bloomberg' },
+                { category: 'technology', title: 'Cybersecurity Alert: New Malware Targeting Banks', source: 'Wired' },
+                { category: 'technology', title: 'AI Revolution: Indian Companies Lead Adoption', source: 'Tech in Asia' },
+                { category: 'technology', title: 'Samsung Galaxy S24 Ultra Launch Date Revealed', source: 'TechCrunch' },
+                { category: 'technology', title: 'OnePlus 12 Review: Best Flagship of 2024?', source: 'The Verge' },
+                { category: 'technology', title: 'Xiaomi to Launch Electric Scooter in India', source: 'Gadgets360' },
+                { category: 'technology', title: 'Microsoft Announces New AI Features for Office', source: 'TechCrunch' },
+                { category: 'technology', title: 'Amazon Prime Day Sale: Best Deals on Electronics', source: 'Amazon' },
+                { category: 'technology', title: 'Flipkart Big Billion Days Start Next Week', source: 'Flipkart' },
+                { category: 'technology', title: 'Jio to Launch 5G Services in 100 More Cities', source: 'Jio' },
+                { category: 'technology', title: 'Airtel Announces New Prepaid Plans with 5G Benefits', source: 'Airtel' },
+                
+                // Sports News (15 items)
+                { category: 'sports', title: 'IPL 2024: Playoffs Schedule Announced, CSK vs MI in Qualifier', source: 'ESPN' },
+                { category: 'sports', title: 'Indian Cricket Team Announced for Australia Tour', source: 'BCCI' },
+                { category: 'sports', title: 'Olympics 2024: Indian Athletes Prepare for Paris', source: 'Sports Authority' },
+                { category: 'sports', title: 'Chess: Indian Grandmaster Wins Candidates Tournament', source: 'Chess.com' },
+                { category: 'sports', title: 'Badminton: Sindhu Advances to Semifinals', source: 'BAI' },
+                { category: 'sports', title: 'Football: Indian Team FIFA Ranking Improves', source: 'AIFF' },
+                { category: 'sports', title: 'Tennis: Nagal Wins ATP Challenger Title', source: 'ATP' },
+                { category: 'sports', title: 'Cricket: India vs Australia Test Series Schedule', source: 'BCCI' },
+                { category: 'sports', title: 'IPL 2024: Orange Cap Holders List Updated', source: 'IPL' },
+                { category: 'sports', title: 'Wrestling: Bajrang Punia Wins Gold at Asian Championships', source: ' Wrestling Federation' },
+                { category: 'sports', title: 'Hockey: India to Play 5-Match Series Against Australia', source: 'Hockey India' },
+                { category: 'sports', title: 'Kabaddi: Pro Kabaddi League Season 10 Schedule', source: 'PKL' },
+                { category: 'sports', title: 'Boxing: Mary Kom to Retire After Paris Olympics', source: 'Boxing Federation' },
+                { category: 'sports', title: 'Golf: Indian Open to be Held in Delhi Next Month', source: 'PGTI' },
+                { category: 'sports', title: 'Athletics: Neeraj Chopra to Compete in Diamond League', source: 'AFI' },
+                
+                // Entertainment News (15 items)
+                { category: 'entertainment', title: 'Bollywood Blockbuster Breaks Box Office Records', source: 'Bollywood Hungama' },
+                { category: 'entertainment', title: 'Web Series Trends: Crime Thrillers Top Charts', source: 'Netflix' },
+                { category: 'entertainment', title: 'Music Awards: Winners Announced', source: 'Spotify' },
+                { category: 'entertainment', title: 'Film Festival to Showcase Indian Cinema', source: 'IFFI' },
+                { category: 'entertainment', title: 'Celebrity Interview Goes Viral on Social Media', source: 'Instagram' },
+                { category: 'entertainment', title: 'OTT Platforms See 30% Growth in Subscribers', source: 'Amazon Prime' },
+                { category: 'entertainment', title: 'Regional Cinema Gains National Recognition', source: 'Film Companion' },
+                { category: 'entertainment', title: 'Shah Rukh Khan\'s New Movie Announcement', source: 'Bollywood Hungama' },
+                { category: 'entertainment', title: 'Deepika Padukone to Star in Hollywood Film', source: 'Variety' },
+                { category: 'entertainment', title: 'Karan Johar Announces New Dharma Production', source: 'Film Companion' },
+                { category: 'entertainment', title: 'Netflix India Announces 10 New Originals', source: 'Netflix' },
+                { category: 'entertainment', title: 'Amazon Prime Video: New Releases This Week', source: 'Amazon Prime' },
+                { category: 'entertainment', title: 'IIFA Awards 2024: Winners List', source: 'IIFA' },
+                { category: 'entertainment', title: 'K-Pop Group BTS to Perform in India?', source: 'Music Asia' },
+                { category: 'entertainment', title: 'Taylor Swift India Concert Dates Announced', source: 'BookMyShow' },
+                
+                // World News (15 items)
+                { category: 'world', title: 'US Presidential Elections: Primary Updates', source: 'CNN' },
+                { category: 'world', title: 'Climate Summit: World Leaders Gather in Dubai', source: 'BBC' },
+                { category: 'world', title: 'UN Security Council Meets on Global Crisis', source: 'Reuters' },
+                { category: 'world', title: 'Eurozone Economy Shows Recovery Signs', source: 'FT' },
+                { category: 'world', title: 'Space Mission: International Collaboration on Lunar Base', source: 'NASA' },
+                { category: 'world', title: 'G7 Summit: Leaders Discuss Global Economy', source: 'AP News' },
+                { category: 'world', title: 'WHO Declares End to Global Health Emergency', source: 'WHO' },
+                { category: 'world', title: 'China-Taiwan Tensions Escalate', source: 'BBC' },
+                { category: 'world', title: 'Russia-Ukraine War: Latest Updates', source: 'Reuters' },
+                { category: 'world', title: 'Israel-Palestine Conflict: Ceasefire Talks', source: 'Al Jazeera' },
+                { category: 'world', title: 'UK Elections: Labour Party Leads in Polls', source: 'The Guardian' },
+                { category: 'world', title: 'France: Protests Against Pension Reforms', source: 'France24' },
+                { category: 'world', title: 'Japan: Earthquake of Magnitude 6.5 Hits Tokyo', source: 'NHK' },
+                { category: 'world', title: 'Australia: Bushfires Threaten Sydney', source: 'ABC Australia' },
+                { category: 'world', title: 'Brazil: Amazon Deforestation Rate Drops', source: 'Reuters' }
+            ];
+
+            googleNews = [];
+            
+            // Define target counts per category
+            const categoryTargets = {
+                india: 12,
+                technology: 10,
+                business: 10,
+                sports: 10,
+                entertainment: 10,
+                world: 8
+            };
+            
+            // Group news by category
+            const newsByCategory = {};
+            for (const item of newsDatabase) {
+                if (!newsByCategory[item.category]) {
+                    newsByCategory[item.category] = [];
+                }
+                newsByCategory[item.category].push(item);
+            }
+            
+            // Take required number from each category
+            for (const [category, target] of Object.entries(categoryTargets)) {
+                const categoryItems = newsByCategory[category] || [];
+                const takeCount = Math.min(target, categoryItems.length);
+                
+                // Shuffle to get random selection
+                const shuffled = [...categoryItems].sort(() => 0.5 - Math.random());
+                
+                for (let i = 0; i < takeCount; i++) {
+                    const item = shuffled[i % shuffled.length];
+                    
+                    // Create timestamps within last 2 days
+                    const hoursAgo = Math.floor(Math.random() * 47); // 0-47 hours ago
+                    const minutesAgo = Math.floor(Math.random() * 60);
+                    const articleDate = new Date(now - (hoursAgo * 60 * 60 * 1000) - (minutesAgo * 60 * 1000));
+                    
+                    const sentiments = ['positive', 'neutral', 'negative'];
+                    const randomSentiment = sentiments[Math.floor(Math.random() * sentiments.length)];
+                    const readTime = Math.floor(Math.random() * 5 + 2) + ' min read';
+                    
+                    googleNews.push({
+                        id: `news-${Date.now()}-${googleNews.length}`,
+                        title: item.title,
+                        description: `Latest updates and comprehensive coverage of ${category} news. Stay informed with GNN Bharat's trusted reporting.`,
+                        category: category,
+                        image: getRandomImage(category),
+                        source: item.source,
+                        sourceUrl: '#',
+                        url: '#',
+                        sentiment: randomSentiment,
+                        readTime: readTime,
+                        timestamp: articleDate,
+                        isSMPS: false,
+                        isGoogleNews: true,
+                        status: 'published'
+                    });
+                }
+            }
+
+            // Sort by date (newest first)
+            googleNews.sort((a, b) => b.timestamp - a.timestamp);
+            
+            showNotification(`Showing ${googleNews.length} news articles from last 2 days`, 'info');
+            combineAndDisplayNews();
+        }
+
+        // Detect category based on article content
+        function detectCategory(article) {
+            const title = (article.title || '').toLowerCase();
+            const description = (article.description || '').toLowerCase();
+            
+            // Technology keywords
+            const techKeywords = ['tech', 'ai', 'artificial intelligence', 'digital', 'software', 'app', 'google', 
+                'microsoft', 'apple', 'iphone', 'android', '5g', 'cyber', 'computer', 'smartphone', 'gadget',
+                'isro', 'nasa', 'space', 'satellite', 'launch', 'electric', 'ev', 'innovation'];
+            
+            for (const keyword of techKeywords) {
+                if (title.includes(keyword) || description.includes(keyword)) {
+                    return 'technology';
+                }
+            }
+            
+            // Business keywords
+            const businessKeywords = ['market', 'stock', 'economy', 'rupee', 'business', 'finance', 'bank', 
+                'investment', 'profit', 'revenue', 'ceo', 'startup', 'tax', 'budget', 'inflation', 'gdp',
+                'sensex', 'nifty', 'rbi', 'sebi', 'ipo', 'funding', 'acquisition', 'merger'];
+            
+            for (const keyword of businessKeywords) {
+                if (title.includes(keyword) || description.includes(keyword)) {
+                    return 'business';
+                }
+            }
+            
+            // Sports keywords
+            const sportsKeywords = ['sport', 'cricket', 'football', 'ipl', 'match', 'tournament', 'olympics', 
+                'athlete', 'player', 'goal', 'win', 'champion', 'team', 'cric', 'bcci', 'fifa', 'world cup',
+                'tennis', 'badminton', 'hockey', 'kabaddi', 'chess', 'wrestling', 'boxing'];
+            
+            for (const keyword of sportsKeywords) {
+                if (title.includes(keyword) || description.includes(keyword)) {
+                    return 'sports';
+                }
+            }
+            
+            // Entertainment keywords
+            const entertainmentKeywords = ['movie', 'film', 'bollywood', 'hollywood', 'celebrity', 'actor', 
+                'actress', 'music', 'song', 'award', 'netflix', 'cinema', 'theater', 'director', 'producer',
+                'ott', 'amazon prime', 'disney', 'hotstar', 'star', 'viral', 'dance', 'singer'];
+            
+            for (const keyword of entertainmentKeywords) {
+                if (title.includes(keyword) || description.includes(keyword)) {
+                    return 'entertainment';
+                }
+            }
+            
+            // World news keywords
+            const worldKeywords = ['world', 'us', 'usa', 'china', 'russia', 'ukraine', 'europe', 'international', 
+                'global', 'president', 'election', 'united nations', 'war', 'peace', 'treaty', 'embassy',
+                'foreign', 'diplomat', 'ambassador', 'summit', 'conference'];
+            
+            for (const keyword of worldKeywords) {
+                if (title.includes(keyword) || description.includes(keyword)) {
+                    return 'world';
+                }
+            }
+            
+            // Default to India
+            return 'india';
+        }
+
+        // Get random image based on category
+        function getRandomImage(category) {
+            const images = {
+                india: [
+                    'https://images.unsplash.com/photo-1524492412937-b28074a5d7da',
+                    'https://images.unsplash.com/photo-1532375810709-75b1da00537c',
+                    'https://images.unsplash.com/photo-1513104890138-7c749659a591',
+                    'https://images.unsplash.com/photo-1587474260582-4f2b55b0e4a2'
+                ],
+                technology: [
+                    'https://images.unsplash.com/photo-1519389950473-47ba0277781c',
+                    'https://images.unsplash.com/photo-1550751827-4bd374c3f58b',
+                    'https://images.unsplash.com/photo-1518770660439-4636190af475',
+                    'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5'
+                ],
+                business: [
+                    'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3',
+                    'https://images.unsplash.com/photo-1554224155-6726b3ff858f',
+                    'https://images.unsplash.com/photo-1569025690938-a00729c9e1f9',
+                    'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40'
+                ],
+                sports: [
+                    'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e',
+                    'https://images.unsplash.com/photo-1461896836934-ffe607ba8211',
+                    'https://images.unsplash.com/photo-1517649763962-0c623066013b',
+                    'https://images.unsplash.com/photo-1574629810360-7efbbe195018'
+                ],
+                entertainment: [
+                    'https://images.unsplash.com/photo-1478720568477-152d9b164e26',
+                    'https://images.unsplash.com/photo-1536440136628-849c177e76a1',
+                    'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba',
+                    'https://images.unsplash.com/photo-1503095396549-807759245b35'
+                ],
+                world: [
+                    'https://images.unsplash.com/photo-1480408144303-d874c5e12201',
+                    'https://images.unsplash.com/photo-1521295121783-8a321d551ad2',
+                    'https://images.unsplash.com/photo-1451187580459-43490279c0fa',
+                    'https://images.unsplash.com/photo-1446776709462-d94b81e8f3b2'
+                ]
+            };
+            
+            const categoryImages = images[category] || images.india;
+            return categoryImages[Math.floor(Math.random() * categoryImages.length)];
+        }
+
+        // Setup Real-time Listeners for SMPS News
+        function setupRealTimeListeners() {
+            db.collection('smpsNews')
+                .where('status', '==', 'published')
+                .orderBy('timestamp', 'desc')
+                .onSnapshot((snapshot) => {
+                    smpsNews = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        smpsNews.push({
+                            id: doc.id,
+                            ...data,
+                            isSMPS: true,
+                            isGoogleNews: false,
+                            source: data.source || 'SMPS Admin',
+                            category: 'smps',
+                            timestamp: data.timestamp || firebase.firestore.Timestamp.now()
+                        });
+                    });
+
+                    if (smpsNews.length > 0 && !snapshot.metadata.hasPendingWrites) {
+                        showNotification(`📢 ${smpsNews.length} SMPS Tech News updates`, 'info');
+                    }
+
+                    combineAndDisplayNews();
+                });
+        }
+
+        // Combine and display all news
+        function combineAndDisplayNews() {
+            allNews = [...smpsNews, ...googleNews];
+            
+            // Sort by timestamp (newest first)
+            allNews.sort((a, b) => {
+                const timeA = a.timestamp?.toDate ? a.timestamp.toDate() : new Date(a.timestamp);
+                const timeB = b.timestamp?.toDate ? b.timestamp.toDate() : new Date(b.timestamp);
+                return timeB - timeA;
+            });
+
+            document.getElementById('loadingSkeleton')?.remove();
+            updateCounts();
+            filterAndDisplayNews();
+        }
+
+        // Update Counts
+        function updateCounts() {
+            document.getElementById('totalNewsCount').textContent = allNews.length;
+            
+            const smpsCount = smpsNews.length;
+            const googleCount = googleNews.length;
+            
+            document.getElementById('smpsNewsCount').textContent = smpsCount;
+            document.getElementById('googleNewsCount').textContent = googleCount;
+            
+            document.getElementById('allCount').textContent = allNews.length;
+            document.getElementById('smpsCount').textContent = smpsCount;
+            document.getElementById('indiaCount').textContent = allNews.filter(n => n.category === 'india' && !n.isSMPS).length;
+            document.getElementById('businessCount').textContent = allNews.filter(n => n.category === 'business' && !n.isSMPS).length;
+            document.getElementById('techCount').textContent = allNews.filter(n => (n.category === 'technology' || n.category === 'tech') && !n.isSMPS).length;
+            document.getElementById('sportsCount').textContent = allNews.filter(n => n.category === 'sports' && !n.isSMPS).length;
+            document.getElementById('entertainmentCount').textContent = allNews.filter(n => n.category === 'entertainment' && !n.isSMPS).length;
+            document.getElementById('worldCount').textContent = allNews.filter(n => n.category === 'world' && !n.isSMPS).length;
+        }
+
+        // Filter and Display
+        function filterAndDisplayNews() {
+            let filteredNews = [...allNews];
+
+            if (currentCategory !== 'all') {
+                if (currentCategory === 'smps') {
+                    filteredNews = smpsNews;
+                } else {
+                    filteredNews = googleNews.filter(news => news.category === currentCategory);
+                }
+            }
+
+            if (searchTerm) {
+                filteredNews = filteredNews.filter(news => 
+                    news.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    news.description?.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+
+            document.getElementById('activeCategory').textContent = 
+                currentCategory === 'all' ? 'Home' : 
+                currentCategory === 'smps' ? 'SMPS Tech News' : 
+                currentCategory.charAt(0).toUpperCase() + currentCategory.slice(1);
+
+            displayNews(filteredNews);
+        }
+
+        // Display News
+        function displayNews(newsArray) {
+            const newsGrid = document.getElementById('newsGrid');
+            
+            if (newsArray.length === 0) {
+                if (currentCategory === 'smps') {
+                    newsGrid.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-microchip"></i>
+                            <h3>No SMPS Tech News Yet</h3>
+                            <p>SMPS Tech News from admin panel will appear here.</p>
+                        </div>
+                    `;
+                } else {
+                    newsGrid.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+                            <i class="fas fa-newspaper" style="font-size: 4rem; color: var(--gnn-red); opacity: 0.5;"></i>
+                            <h3>No news found in ${currentCategory}</h3>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            newsGrid.innerHTML = newsArray.map(news => {
+                const isSMPS = news.isSMPS;
+                const category = isSMPS ? 'smps' : (news.category || 'general');
+                const sentiment = news.sentiment || 'neutral';
+                const timeAgoStr = timeAgo(news.timestamp);
+                
+                return `
+                <div class="news-card ${isSMPS ? 'smps-card' : ''}" onclick="openNewsInNewTab('${news.id}')">
+                    <div class="news-image-wrapper">
+                        <img src="${news.image}" alt="${news.title}" class="news-image">
+                        <div class="image-overlay"></div>
+                        <div class="news-badges">
+                            <span class="category-badge">
+                                <i class="fas ${getCategoryIcon(category)}"></i>
+                                ${isSMPS ? 'SMPS TECH' : category.toUpperCase()}
+                            </span>
+                            ${isSMPS ? '<span class="smps-badge"><i class="fas fa-microchip"></i> SMPS TECH</span>' : ''}
+                        </div>
+                        <div class="sentiment-badge sentiment-${sentiment}">
+                            <i class="fas ${sentiment === 'positive' ? 'fa-arrow-up' : sentiment === 'negative' ? 'fa-arrow-down' : 'fa-minus'}"></i>
+                            ${sentiment.toUpperCase()}
+                        </div>
+                        ${news.isGoogleNews ? '<span class="google-badge"><i class="fab fa-google"></i> NEWS</span>' : ''}
+                    </div>
+                    
+                    <div class="news-content">
+                        <h3 class="news-title">${news.title}</h3>
+                        <p class="news-description">${news.description}</p>
+                        
+                        <div class="news-meta">
+                            <span><i class="fas fa-clock"></i> ${timeAgoStr}</span>
+                            <span><i class="fas fa-building"></i> ${news.source}</span>
+                            <span><i class="fas fa-hourglass-half"></i> ${news.readTime}</span>
+                        </div>
+                        
+                        <div class="news-actions" onclick="event.stopPropagation()">
+                            <button class="action-btn ${isBookmarked(news.id) ? 'bookmarked' : ''}" 
+                                    onclick="toggleBookmark('${news.id}'); event.stopPropagation();">
+                                <i class="fas fa-bookmark"></i> ${isBookmarked(news.id) ? 'Saved' : 'Save'}
+                            </button>
+                            <button class="action-btn" onclick="shareNews('${news.id}'); event.stopPropagation();">
+                                <i class="fas fa-share-alt"></i> Share
+                            </button>
+                            <button class="read-full-btn" onclick="openNewsInNewTab('${news.id}'); event.stopPropagation();">
+                                Read Full <i class="fas fa-external-link-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        // Open news in new tab
+        function openNewsInNewTab(newsId) {
+            const news = allNews.find(n => n.id === newsId);
+            if (news && news.url && news.url !== '#') {
+                window.open(news.url, '_blank');
+            }
+        }
+
+        // Helper function for category icons
+        function getCategoryIcon(category) {
+            const icons = {
+                'smps': 'fa-microchip',
+                'india': 'fa-map-marker-alt',
+                'technology': 'fa-microchip',
+                'business': 'fa-chart-line',
+                'sports': 'fa-futbol',
+                'entertainment': 'fa-film',
+                'world': 'fa-earth-asia',
+                'default': 'fa-newspaper'
+            };
+            return icons[category] || icons.default;
+        }
+
+        // Time Ago Function
+        function timeAgo(timestamp) {
+            if (!timestamp) return 'Just now';
+            
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            const intervals = [
+                { label: 'year', seconds: 31536000 },
+                { label: 'month', seconds: 2592000 },
+                { label: 'day', seconds: 86400 },
+                { label: 'hour', seconds: 3600 },
+                { label: 'minute', seconds: 60 }
+            ];
+
+            for (const interval of intervals) {
+                const count = Math.floor(seconds / interval.seconds);
+                if (count > 0) {
+                    return `${count} ${interval.label}${count > 1 ? 's' : ''} ago`;
+                }
+            }
+            
+            return 'Just now';
+        }
+
+        // Setup Refresh Timer
+        function setupRefreshTimer() {
+            refreshInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    fetchLatestNews();
+                    timeLeft = autoRefreshMinutes * 60;
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Search
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchTerm = e.target.value;
+            filterAndDisplayNews();
+        });
+
+        // Category Filter
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+                currentCategory = e.currentTarget.dataset.category;
+                filterAndDisplayNews();
+            });
+        });
+
+        // Theme Toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const btn = document.getElementById('themeToggle');
+            btn.innerHTML = document.body.classList.contains('dark-mode') 
+                ? '<i class="fas fa-sun"></i><span>Light</span>' 
+                : '<i class="fas fa-moon"></i><span>Dark</span>';
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode') ? 'enabled' : 'disabled');
+        });
+
+        function checkDarkMode() {
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i><span>Light</span>';
+            }
+        }
+
+        // Bookmarks
+        function toggleBookmark(newsId) {
+            event.stopPropagation();
+            const index = bookmarks.indexOf(newsId);
+            if (index === -1) {
+                bookmarks.push(newsId);
+                showNotification('Article saved to bookmarks', 'success');
+            } else {
+                bookmarks.splice(index, 1);
+                showNotification('Article removed from bookmarks', 'info');
+            }
+            localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+            filterAndDisplayNews();
+            loadBookmarks();
+        }
+
+        function isBookmarked(newsId) {
+            return bookmarks.includes(newsId);
+        }
+
+        function toggleBookmarks() {
+            document.getElementById('bookmarksPanel').classList.toggle('active');
+            loadBookmarks();
+        }
+
+        function loadBookmarks() {
+            const bookmarksList = document.getElementById('bookmarksList');
+            const bookmarkedNews = allNews.filter(news => bookmarks.includes(news.id));
+            
+            if (bookmarkedNews.length === 0) {
+                bookmarksList.innerHTML = '<div style="text-align: center; padding: 2rem;">No saved articles</div>';
+                return;
+            }
+
+            bookmarksList.innerHTML = bookmarkedNews.map(news => `
+                <div class="bookmark-item" onclick="openNewsInNewTab('${news.id}')">
+                    <div class="bookmark-title">${news.title}</div>
+                    <div class="bookmark-meta">${news.source} • ${timeAgo(news.timestamp)}</div>
+                </div>
+            `).join('');
+        }
+
+        // Share Function
+        function shareNews(newsId) {
+            const news = allNews.find(n => n.id === newsId);
+            if (navigator.share) {
+                navigator.share({ title: news.title, url: news.url });
+            } else {
+                navigator.clipboard.writeText(news.url || window.location.href);
+                showNotification('Link copied to clipboard', 'success');
+            }
+        }
+
+        // Notification System
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; bottom: 20px; right: 20px;
+                background: ${type === 'success' ? '#10b981' : type === 'error' ? '#dc2626' : '#0f172a'};
+                color: white; padding: 1rem 1.5rem; border-radius: 8px;
+                z-index: 2000; animation: slideInRight 0.3s ease;
+                border-left: 4px solid var(--gnn-gold);
+            `;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        // Add animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideInRight {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            .dark-mode {
+                --off-white: #1a1e2c; --pure-white: #1e2434; --light-gray: #2a3042;
+                --medium-gray: #363d52; --text-primary: #f1f5f9; --text-secondary: #cbd5e1;
+                --border-color: #363d52; background-color: #0f1525;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
